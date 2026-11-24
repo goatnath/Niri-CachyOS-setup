@@ -9,11 +9,14 @@ input {
             //layout "us" // Use the American keyboard layout
         }
         numlock // Enable numlock on startup
+        repeat-delay 300
+        repeat-rate 40
     }
 
     touchpad {
         tap // Enable tap-to-click
         natural-scroll // Enable natural (macOS-style) scrolling
+        dwt // Disable While Typing (prevents accidental palm touches)
     }
 
     mouse {

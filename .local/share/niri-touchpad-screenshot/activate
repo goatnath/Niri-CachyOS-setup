@@ -1,0 +1,11 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+device=/dev/input/by-path/pci-0000:00:15.1-platform-i2c_designware.1-event-mouse
+rule="$HOME/.local/share/niri-touchpad-screenshot/71-niri-touchpad-screenshot.rules"
+test -c "$device"
+sudo install -m 0644 "$rule" /etc/udev/rules.d/71-niri-touchpad-screenshot.rules
+sudo udevadm control --reload-rules
+sudo setfacl -m u:goatnath:r "$(readlink -f "$device")"
+systemctl --user start niri-touchpad-screenshot.service
+systemctl --user is-active niri-touchpad-screenshot.service

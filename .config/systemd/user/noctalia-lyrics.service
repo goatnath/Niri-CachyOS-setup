@@ -1,0 +1,11 @@
+[Unit]
+Description=Noctalia Synced Lyrics Cache Daemon
+After=default.target
+
+[Service]
+ExecStart=/usr/bin/python3 /home/goatnath/Projects/music_widget/spotify_lyrics_daemon.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

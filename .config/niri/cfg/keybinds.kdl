@@ -1,15 +1,20 @@
 binds {
-    Mod+Space                           { spawn "dms" "ipc" "launcher" "toggle"; }// ─── Core Basics (Launchers & Closing) ───
-    Mod+Return                          { spawn "alacritty"; }
-    // CachyOS / Noctalia Default Launcher
-    Mod+D                               { spawn "qs" "-c" "noctalia-shell" "ipc" "call" "launcher" "toggle"; }
-    Mod+Q                               { close-window; }
+    // ─── Core Basics (Launchers & Closing) ───
+    Mod+Return                          { spawn "ghostty"; }
+    Mod+N                               { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
+    Mod+Shift+E                         { spawn "noctalia" "msg" "desktop-widgets-toggle-edit"; }
+    Mod+Q                               { spawn "niri-smart-close"; }
     // ─── App Shortcuts ───
     Mod+Z                               { spawn "zen-browser"; }
     Mod+1                               { spawn "nautilus"; }
-    Mod+M                               { spawn "youtube-music-desktop-app"; }
+    Mod+M                               { spawn "/home/goatnath/.config/niri/scripts/spotify-toggle.sh"; }
     Mod+K                               { spawn "kdeconnect-app"; }
+    Mod+B                               { spawn "beeper"; }
+    Mod+V                               { spawn "noctalia" "msg" "panel-toggle" "clipboard"; }
     // ─── Layout Controls ───
+    Mod+R                               { switch-preset-column-width; }
+    Mod+BracketLeft                     { consume-or-expel-window-left; }
+    Mod+BracketRight                    { consume-or-expel-window-right; }
     Mod+CTRL+F                          { expand-column-to-available-width; }
     Mod+C                               { center-column; }
     Mod+CTRL+C                          { center-visible-columns; }
@@ -30,29 +35,32 @@ binds {
     Mod+T                               { toggle-window-floating; }
     Mod+F                               { fullscreen-window; }
     Mod+W                               { toggle-column-tabbed-display; }
-    // ─── Screenshots (With DankMaterialShell dms screenshot & Dell Latitude PrtScr Key) ───
-    Print                               { spawn "dms" "screenshot"; }
-    Mod+Print                           { spawn "dms" "screenshot" "full"; }
-    Mod+Shift+Print                     { spawn "dms" "screenshot" "last"; }
-    // ─── Screen Recording (wf-recorder) ───
-    Mod+Shift+R                         { spawn "bash" "-c" "pkill wf-recorder || wf-recorder -g \"$(slurp)\" -f ~/Videos/recording-$(date +%Y%m%d-%H%M%S).mp4"; }
+    // ─── Screenshots ───
+    Print repeat=false                  { spawn "noctalia" "msg" "screenshot-region"; }
+    Ctrl+Print repeat=false             { spawn "noctalia" "msg" "screenshot-annotate"; }
+    Mod+Print repeat=false              { spawn "noctalia" "msg" "screenshot-annotate"; }
+    Mod+Shift+Print repeat=false        { spawn-sh "niri msg action screenshot --path \"$HOME/Screenshots/Screenshot-$(date +%Y-%m-%d_%H-%M-%S-%N).png\""; }
+    // ─── Screen Recording (Noctalia Official Plugin) ───
+    Mod+Shift+R                         { spawn "noctalia" "msg" "plugin" "noctalia/screen_recorder:service" "all" "toggle"; }
     // ─── Lock Screen ───
-    Mod+L                               { spawn "loginctl" "lock-session"; }
+    Mod+L                               { spawn "noctalia" "msg" "session" "lock"; }
     // ─── Dell Latitude Hardware Keys (Fn Row) ───
-    XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"; }
-    XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "sh" "-c" "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 && wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ && noctalia msg volume-up"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "sh" "-c" "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 && wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && noctalia msg volume-down"; }
     XF86AudioMute        allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
     XF86AudioMicMute     allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
     XF86AudioPlay        allow-when-locked=true { spawn "playerctl" "play-pause"; }
     XF86AudioStop        allow-when-locked=true { spawn "playerctl" "stop"; }
     XF86AudioNext        allow-when-locked=true { spawn "playerctl" "next"; }
     XF86AudioPrev        allow-when-locked=true { spawn "playerctl" "previous"; }
-    XF86MonBrightnessUp   allow-when-locked=true { spawn "sh" "-c" "dms brightness set backlight:intel_backlight $(( $(dms brightness get backlight:intel_backlight | awk '{print $2}' | tr -d '%') + 5 ))%"; }
-    XF86MonBrightnessDown allow-when-locked=true { spawn "sh" "-c" "dms brightness set backlight:intel_backlight $(( $(dms brightness get backlight:intel_backlight | awk '{print $2}' | tr -d '%') - 5 ))%"; }
-    XF86KbdBrightnessUp  allow-when-locked=true { spawn "sh" "-c" "current=$(dms brightness get leds:dell::kbd_backlight | awk '{print $3}' | tr -d '()' | cut -d'/' -f1); if [ \"$current\" = \"0\" ]; then dms brightness set leds:dell::kbd_backlight 75%; elif [ \"$current\" = \"1\" ]; then dms brightness set leds:dell::kbd_backlight 100%; else dms brightness set leds:dell::kbd_backlight 0%; fi"; }
-    XF86KbdLightOnOff    allow-when-locked=true { spawn "sh" "-c" "current=$(dms brightness get leds:dell::kbd_backlight | awk '{print $3}' | tr -d '()' | cut -d'/' -f1); if [ \"$current\" = \"0\" ]; then dms brightness set leds:dell::kbd_backlight 75%; elif [ \"$current\" = \"1\" ]; then dms brightness set leds:dell::kbd_backlight 100%; else dms brightness set leds:dell::kbd_backlight 0%; fi"; }
-    XF86Display           { power-off-monitors; }
-    XF86Search           allow-when-locked=true { spawn "dms" "ipc" "launcher" "toggle"; }
+    XF86MonBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "set" "5%+"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "5%-"; }
+    XF86KbdBrightnessUp  allow-when-locked=true { spawn "brightnessctl" "--device=dell::kbd_backlight" "set" "1+"; }
+    XF86KbdLightOnOff    allow-when-locked=true { spawn "brightnessctl" "--device=dell::kbd_backlight" "set" "1+"; }
+    F8 repeat=false       { spawn-sh "wl-mirror $(niri msg --json focused-output | jq -r .name)"; }
+    XF86Display repeat=false { spawn-sh "wl-mirror $(niri msg --json focused-output | jq -r .name)"; }
+    F9                    { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
+    XF86Search           { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
     XF86Sleep            allow-when-locked=true { spawn "systemctl" "suspend"; }
     XF86Suspend          allow-when-locked=true { spawn "systemctl" "suspend"; }
     XF86WLAN             allow-when-locked=true { spawn "nmcli" "radio" "wifi" "toggle"; }

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Beeper
+GenericName=Unified Messenger
+Comment=The ultimate messaging app
+Exec=beeper --no-sandbox
+Icon=beepertexts
+Terminal=false
+StartupWMClass=BeeperTexts
+Categories=Network;InstantMessaging;

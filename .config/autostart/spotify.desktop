@@ -1,0 +1,11 @@
+[Desktop Entry]
+Hidden=true
+Type=Application
+Name=Spotify
+GenericName=Music Player
+Comment=Spotify Music Player
+Exec=spotify-launcher
+Icon=spotify-launcher
+Terminal=false
+StartupWMClass=spotify
+Categories=Audio;Music;Player;AudioVideo;

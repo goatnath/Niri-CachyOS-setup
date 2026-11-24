@@ -1,0 +1,122 @@
+#!/usr/bin/python
+"""Open Niri's screenshot picker on a three-finger double tap."""
+
+import fcntl
+import os
+import struct
+import subprocess
+import sys
+
+EV_SYN = 0
+EV_KEY = 1
+EV_ABS = 3
+SYN_REPORT = 0
+SYN_DROPPED = 3
+BTN_LEFT, BTN_RIGHT, BTN_MIDDLE = 0x110, 0x111, 0x112
+BTN_TOUCH = 0x14A
+FINGER_COUNTS = {0x145: 1, 0x14D: 2, 0x14E: 3, 0x14F: 4, 0x148: 5}
+ABS_MT_SLOT = 0x2F
+ABS_MT_POSITION_X, ABS_MT_POSITION_Y = 0x35, 0x36
+ABS_MT_TRACKING_ID = 0x39
+TOUCHPAD_WIDTH_MM, TOUCHPAD_HEIGHT_MM = 99, 52
+EVENT = struct.Struct("@llHHi")
+ABS_INFO = struct.Struct("@iiiiii")
+MAX_TAP_US = 250_000
+MAX_GAP_US = 400_000
+MAX_TRAVEL_MM = 7
+
+
+def units_per_mm(device, axis, size_mm):
+    request = (2 << 30) | (ABS_INFO.size << 16) | (ord("E") << 8) | (0x40 + axis)
+    _, minimum, maximum, _, _, resolution = ABS_INFO.unpack(
+        fcntl.ioctl(device, request, bytes(ABS_INFO.size))
+    )
+    return resolution or max(1, (maximum - minimum) / size_mm)
+
+
+class DoubleTap:
+    def __init__(self, x_units, y_units):
+        self.travel = {
+            ABS_MT_POSITION_X: MAX_TRAVEL_MM * x_units,
+            ABS_MT_POSITION_Y: MAX_TRAVEL_MM * y_units,
+        }
+        self.down = False
+        self.tools = set()
+        self.slot = 0
+        self.origins = {}
+        self.started = None
+        self.peak = 0
+        self.invalid = False
+        self.last_tap = None
+
+    def event(self, timestamp, kind, code, value):
+        if kind == EV_KEY:
+            if code == BTN_TOUCH:
+                self.down = bool(value)
+            elif code in FINGER_COUNTS:
+                if value:
+                    self.tools.add(code)
+                else:
+                    self.tools.discard(code)
+            elif value and code in (BTN_LEFT, BTN_RIGHT, BTN_MIDDLE):
+                self.invalid = True
+        elif kind == EV_ABS:
+            if code == ABS_MT_SLOT:
+                self.slot = value
+            elif code == ABS_MT_TRACKING_ID:
+                self.origins.pop(self.slot, None)
+            elif code in self.travel:
+                origin = self.origins.setdefault(self.slot, {}).setdefault(code, value)
+                if abs(value - origin) > self.travel[code]:
+                    self.invalid = True
+
+        if kind != EV_SYN or code != SYN_REPORT:
+            return False
+
+        if self.down:
+            if self.started is None:
+                self.started = timestamp
+            fingers = max((FINGER_COUNTS[tool] for tool in self.tools), default=1)
+            self.peak = max(self.peak, fingers)
+            return False
+
+        if self.started is None:
+            self.invalid = False
+            self.origins.clear()
+            return False
+
+        started = self.started
+        is_tap = self.peak == 3 and not self.invalid and timestamp - started <= MAX_TAP_US
+        self.started = None
+        self.peak = 0
+        self.invalid = False
+        self.origins.clear()
+        if not is_tap:
+            self.last_tap = None
+            return False
+        if self.last_tap is not None and 0 <= started - self.last_tap <= MAX_GAP_US:
+            self.last_tap = None
+            return True
+        self.last_tap = timestamp
+        return False
+
+
+def listen(path):
+    with open(path, "rb", buffering=0) as device:
+        recognizer = DoubleTap(
+            units_per_mm(device, ABS_MT_POSITION_X, TOUCHPAD_WIDTH_MM),
+            units_per_mm(device, ABS_MT_POSITION_Y, TOUCHPAD_HEIGHT_MM),
+        )
+        while events := device.read(EVENT.size * 64):
+            for seconds, micros, kind, code, value in EVENT.iter_unpack(events):
+                if kind == EV_SYN and code == SYN_DROPPED:
+                    raise OSError("Touchpad event queue overran")
+                if recognizer.event(seconds * 1_000_000 + micros, kind, code, value):
+                    subprocess.run(["/usr/bin/niri", "msg", "action", "screenshot"], check=True)
+        raise OSError("Touchpad disconnected")
+
+
+if __name__ == "__main__":
+    if not os.environ.get("NIRI_SOCKET"):
+        sys.exit("NIRI_SOCKET is not set")
+    listen(sys.argv[1])

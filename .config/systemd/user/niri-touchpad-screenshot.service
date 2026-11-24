@@ -1,0 +1,14 @@
+[Unit]
+Description=Three-finger double tap for the Niri screenshot picker
+PartOf=graphical-session.target
+ConditionEnvironment=NIRI_SOCKET
+
+[Service]
+Type=simple
+ExecCondition=/usr/bin/test -r /dev/input/by-path/pci-0000:00:15.1-platform-i2c_designware.1-event-mouse
+ExecStart=%h/.local/bin/niri-touchpad-screenshot /dev/input/by-path/pci-0000:00:15.1-platform-i2c_designware.1-event-mouse
+Restart=on-failure
+RestartSec=2s
+
+[Install]
+WantedBy=graphical-session.target

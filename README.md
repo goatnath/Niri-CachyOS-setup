@@ -1,67 +1,53 @@
-# Niri + DankMaterialShell on CachyOS
+# Niri and Noctalia on CachyOS
 
-My personal Wayland desktop setup using the Niri scrollable tiling compositor and DankMaterialShell on CachyOS.
+This is the desktop configuration for my Dell Latitude 5490. The repository paths mirror their locations under my home directory.
 
-## What's included
+- `.config/niri/` contains the compositor setup, monitor layout, keybindings, and autostart entries.
+- `.config/noctalia/config.toml` contains the bar, plugin list, lock screen, and screenshot settings.
+- `.config/systemd/user/` contains the local services for Noctalia, lyrics, Elephant, and the touchpad shortcut.
+- `.config/hypr/hypridle.conf`, `.config/alacritty/`, and `.config/autostart/` capture idle settings, the optional terminal configuration, and application autostart overrides.
+- `.local/bin/` and `.local/share/niri-touchpad-screenshot/` hold the Niri helpers and the touchpad permission rule.
 
-| Folder | Config |
-|--------|--------|
-| `niri/` | Window manager config + keybinds, animations, layout, rules, input, display, autostart |
-| `dms/` | DankMaterialShell settings + amoledBlack and dankViolet themes |
-| `alacritty/` | Terminal config + DMS colour theme |
+## Restore on another installation
 
-## Requirements
-
-Install dependencies:
-
-```bash
-sudo pacman -S niri stow alacritty dms-shell
-```
-
-## Installation
-
-Clone the repo and symlink the configs:
+Clone the repository to a separate directory. Review the monitor rules and machine-specific paths before copying the configuration. Back up any existing files you plan to replace.
 
 ```bash
 git clone https://github.com/goatnath/Niri-CachyOS-setup.git ~/dotfiles
 cd ~/dotfiles
-stow niri dms alacritty
+cp -a .config .local "$HOME/"
+mkdir -p "$HOME/Screenshots"
+systemctl --user daemon-reload
+systemctl --user enable elephant.service niri-touchpad-screenshot.service
+niri validate
 ```
 
-Start Niri.
+The Niri session starts Noctalia through its user service, which expects a compatible executable at `~/.local/bin/noctalia`. This laptop uses a custom build. Install the Noctalia plugins listed in the config and the applications used by the keybindings separately. The optional `noctalia-lyrics.service` expects the lyrics daemon at `~/Projects/music_widget/spotify_lyrics_daemon.py`. Enable that service after putting the daemon in place.
 
-## After first launch
+Monitor output names and modes are in `.config/niri/cfg/display.kdl`. Use `niri msg outputs` to inspect the connected displays. Noctalia state, account settings, and wallpaper images are restored separately.
 
-**Wallpaper** — open DMS control centre → Wallpaper and set your own image. DMS manages the wallpaper from there.
+## Screenshots and recording
 
-**Monitor setup** — if your display isn't configured correctly, edit `~/.config/niri/cfg/display.kdl` and fill in your output name and resolution. Run `niri msg outputs` to get the correct output name.
+| Shortcut | Action |
+| --- | --- |
+| `PrtScr` | Select a region in Noctalia and copy it to the clipboard |
+| `Ctrl+PrtScr` or `Mod+PrtScr` | Open Noctalia's annotation editor and use **Copy** to export |
+| `Mod+Shift+PrtScr` | Select a region in Niri and save it to `~/Screenshots` |
+| Three-finger double tap | Open Niri's screenshot picker |
+| `Mod+Shift+R` | Toggle the Noctalia screen recorder |
 
-## Keybinds
-
-| Key | Action |
-|-----|--------|
-| `Mod+Return` | Open Alacritty |
-| `Mod+Space` | Toggle DMS launcher |
-| `Mod+Z` | Open Zen Browser |
-| `Mod+Q` | Close window |
-| `Mod+F` | Fullscreen |
-| `Mod+T` | Toggle floating |
-| `Mod+L` | Lock screen |
-| `Mod+O` | Toggle overview |
-| `Mod+Shift+R` | Screen recording (wf-recorder) |
-| `Mod+Arrow keys` | Focus window |
-| `Mod+Shift+Arrow keys` | Move window |
-| `Print` | Screenshot |
-| `Mod+Print` | Full screenshot |
-
-## Additional Packages
-
-You can install the packages configured recently in the keybinds using your package manager and AUR helper:
+Run the touchpad activation helper once in a Niri session to install the permission rule and start the listener.
 
 ```bash
-# Screen recording tools (pacman)
-sudo pacman -S wf-recorder slurp
+~/.local/share/niri-touchpad-screenshot/activate
+```
 
-# Browser (AUR)
-yay -S zen-browser-bin
+The helper and rule use this laptop's touchpad device and account name. Adjust the device path and username before using them on another machine. The listener starts automatically with the graphical session once enabled.
+
+## Update the bare checkout
+
+My working checkout uses `~/.dotfiles` as the Git directory and my home directory as the work tree. Stage only the individual desktop files you intend to commit.
+
+```bash
+git --git-dir="$HOME/.dotfiles" --work-tree="$HOME" status --short --untracked-files=no
 ```

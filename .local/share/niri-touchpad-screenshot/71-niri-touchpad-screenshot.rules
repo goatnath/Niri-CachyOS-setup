@@ -1,0 +1,2 @@
+# Allow the screenshot listener to read only the internal Dell touchpad.
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="DELL0816:00 044E:121F Touchpad", ENV{ID_INPUT_TOUCHPAD}=="1", ENV{ID_PATH}=="pci-0000:00:15.1-platform-i2c_designware.1", RUN+="/usr/bin/setfacl -m u:goatnath:r /dev/input/%k"

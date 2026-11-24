@@ -1,0 +1,9 @@
+#!/bin/bash
+# Check if the focused window is Spotify
+if niri msg -j focused-window | grep -qi '"app_id":"spotify"\|"app_id": "spotify"'; then
+    # Tell Spotify to minimize to tray via its own native DBus menu action!
+    busctl --user call org.mpris.MediaPlayer2.spotify /org/ayatana/NotificationItem/spotify_client/Menu com.canonical.dbusmenu Event isvu 2 "clicked" v s "" 0
+else
+    # Close normally for all other windows
+    niri msg action close-window
+fi

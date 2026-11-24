@@ -1,0 +1,77 @@
+# ~/.config/noctalia/config.toml
+
+# --- Widget Definitions ---
+
+[widget.workspaces]
+type = "workspaces"
+
+[widget.tray]
+type = "tray"
+match_adjacent_spacing = true
+
+[widget.clipboard]
+type = "clipboard"
+
+[widget.clock]
+type = "clock"
+format = "%I:%M %p - %A, %b %d"
+
+[widget.network]
+type = "network"
+show_label = false
+
+[widget.volume]
+type = "volume"
+show_label = false
+
+[widget.brightness]
+type = "brightness"
+show_label = false
+
+[widget.battery]
+type = "battery"
+show_label = false
+
+[widget.control-center]
+custom_image = "/usr/share/pixmaps/archlinux-logo.svg"
+custom_image_colorize = true
+
+[widget.center-spacer-left]
+type = "spacer"
+length = 24
+
+[widget.center-spacer-right]
+type = "spacer"
+length = 24
+
+[widget.media]
+type = "media"
+min_length = 220.0
+
+[widget.lyrics]
+type = "noctalia/spotify-lyrics:lyrics"
+
+[widget.media-spacer-left]
+type = "spacer"
+length = 24
+
+[widget.pomodoro]
+type = "thepunkoff/pomodoro:widget"
+
+[bar.default]
+center = [ "center-spacer-left", "control-center", "center-spacer-right" ]
+end = [ "pomodoro", "clipboard", "tray", "network", "battery", "clock" ]
+start = [ "launcher", "workspaces", "media-spacer-left", "media", "lyrics" ]
+
+[plugins]
+enabled = [ "noctalia/spotify-lyrics", "noctalia/screen_recorder", "thepunkoff/pomodoro" ]
+
+[shell.screenshot]
+save_to_file = false
+copy_to_clipboard = true
+
+[lockscreen]
+transition = []
+blurred_desktop = false
+blur_intensity = 0.0
+tint_intensity = 0.0

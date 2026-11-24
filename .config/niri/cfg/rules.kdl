@@ -1,7 +1,22 @@
+    // ─── Global Window Rules ───
     window-rule {
         geometry-corner-radius 20 // Set every window radius to 20
         clip-to-geometry true
+        opacity 1.0 // Focused windows are fully opaque
     }
+
+    window-rule {
+        match is-focused=false
+        opacity 0.88 // Unfocused windows fade slightly for visual depth
+    }
+
+    // ─── Zen Browser: open maximized column, prevent edge-maximize (preserves blue borders) ───
+    window-rule {
+        match app-id="zen"
+        open-maximized true
+        open-maximized-to-edges false
+    }
+
 
      // if you use steam you will probably like these
     window-rule {
@@ -15,6 +30,12 @@
        default-floating-position x=10 y=10 relative-to="bottom-right"
        open-focused false
     }
+
+	// ─── Spotify: fix initial window proportions ───
+	window-rule {
+		match app-id="spotify"
+		default-column-width { proportion 0.5; }
+	}
 
 	layer-rule {
     	match namespace="^wallpaper$"
