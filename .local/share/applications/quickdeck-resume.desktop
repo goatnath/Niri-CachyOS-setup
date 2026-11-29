@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Resume
+Comment=Reopen a saved project and see your next step
+Icon=document-open-recent
+Exec=/home/goatnath/.local/bin/project-resume
+Terminal=false
+Categories=Utility;
+Keywords=Quickdeck;Project;

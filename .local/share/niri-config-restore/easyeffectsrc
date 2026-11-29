@@ -1,0 +1,10 @@
+[StreamInputs]
+
+[StreamOutputs]
+plugins=bass_enhancer#0,autotune#0,crusher#0,filter#0,loudness#0,reverb#0
+visiblePage=pluginsPage
+visiblePlugin=crusher#0
+
+[Window]
+height=798
+width=744

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Downloads
+Comment=Open your Downloads folder
+Icon=folder-download
+Exec=/home/goatnath/.local/bin/quickdeck downloads
+Terminal=false
+Categories=Utility;
+Keywords=Quickdeck;

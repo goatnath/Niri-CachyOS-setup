@@ -1,0 +1,101 @@
+#!/usr/bin/python3
+import json
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+from urllib.parse import urlsplit
+
+from gi.repository import Gio, GLib
+
+
+def prompt(command, **kwargs):
+    result = subprocess.run(command, capture_output=True, text=True, **kwargs)
+    if result.returncode and not result.stderr.strip():
+        return None
+    if result.returncode == 1 and command[0] == "zenity":
+        return None
+    result.check_returncode()
+    return result.stdout.removesuffix("\n") or None
+
+
+def message(text):
+    subprocess.run(["notify-send", "Project Resume", GLib.markup_escape_text(text)], check=True)
+
+
+def save(db):
+    start = Path.home() / "Projects"
+    folder = prompt(["zenity", "--file-selection", "--directory", "--title=Choose your project folder",
+                     "--filename=" + str(start if start.is_dir() else Path.home()) + "/"])
+    if not folder:
+        return
+    path = str(Path(folder).resolve())
+    old = db.execute("SELECT note, links FROM projects WHERE path=?", (path,)).fetchone()
+    note = prompt(["zenity", "--entry", "--title=Save Project", "--text=What will you do next?",
+                   "--entry-text=" + (old[0] if old else "")])
+    if not note or not note.strip():
+        return
+    links = " ".join(json.loads(old[1])) if old else ""
+    label = "Web links to reopen (optional, separated by spaces)"
+    while True:
+        result = subprocess.run(["zenity", "--entry", "--title=Save Project", "--text=" + label,
+                                 "--entry-text=" + links], text=True, capture_output=True)
+        if result.returncode == 1:
+            return
+        result.check_returncode()
+        links = result.stdout.strip()
+        urls = list(dict.fromkeys(links.split()))
+        try:
+            if all(urlsplit(url).scheme in {"https", "http"} and urlsplit(url).hostname for url in urls):
+                break
+        except ValueError:
+            pass
+        label = "Enter full http:// or https:// links separated by spaces, or leave this blank."
+    with db:
+        db.execute("INSERT OR REPLACE INTO projects(path,note,links) VALUES(?,?,?)",
+                   (path, note.strip(), json.dumps(urls)))
+    message("Saved " + Path(path).name)
+
+
+def resume(db):
+    rows = db.execute("SELECT path,note,links FROM projects ORDER BY rowid DESC").fetchall()
+    if not rows:
+        message("Choose a folder and save your first next step.")
+        save(db)
+        return
+    choices = {}
+    for path, note, links in rows:
+        display = str(Path(path)).removeprefix(str(Path.home()) + "/")
+        label = display.replace("\n", "↵")
+        while label in choices:
+            label += " ·"
+        choices[label] = (Path(path), note, json.loads(links))
+    choice = prompt(["noctalia", "dmenu", "-p", "Resume project"], input="\n".join(choices) + "\n")
+    if choice not in choices:
+        return
+    folder, note, links = choices[choice]
+    failures = []
+    if not folder.is_dir():
+        failures.append("Folder missing: " + str(folder))
+    for uri in ([folder.as_uri()] if folder.is_dir() else []) + links:
+        try:
+            Gio.AppInfo.launch_default_for_uri(uri, None)
+        except GLib.Error:
+            failures.append("Could not open " + uri)
+    message("\n".join([note, *failures]))
+
+
+def main():
+    base = Path(GLib.get_user_data_dir()) / "quickdeck"
+    base.mkdir(mode=0o700, exist_ok=True, parents=True)
+    with sqlite3.connect(base / "projects.sqlite3") as db:
+        db.execute("CREATE TABLE IF NOT EXISTS projects(path TEXT UNIQUE, note TEXT, links TEXT)")
+        (save if sys.argv[1:] == ["save"] else resume)(db)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, sqlite3.Error, subprocess.CalledProcessError) as error:
+        message(str(error))
+        sys.exit(1)

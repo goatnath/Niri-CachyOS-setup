@@ -1,0 +1,117 @@
+@import "/home/goatnath/.cache/noctalia/zen-browser/zen-userChrome.css";
+/* userChrome.css for Zen Browser Custom Container Colors */
+
+/* goatweb container (userContextId = 8) */
+.tabbrowser-tab[usercontextid="8"] .tab-background,
+.tabbrowser-tab[usercontextid="8"] .tab-context-line {
+    background-image: linear-gradient(135deg, #000000, #0000ff, #ffffff) !important;
+    opacity: 0.8;
+}
+
+.tabbrowser-tab[usercontextid="8"][selected="true"] .tab-background {
+    background-image: linear-gradient(135deg, #000000, #0044ff, #ffffff) !important;
+    opacity: 1;
+}
+
+[usercontextid="8"] {
+    --identity-icon-color: #0044ff !important;
+    --identity-tab-color: #000000 !important;
+}
+
+/* college container (userContextId = 9) */
+.tabbrowser-tab[usercontextid="9"] .tab-background,
+.tabbrowser-tab[usercontextid="9"] .tab-context-line {
+    background-image: linear-gradient(135deg, #4b0082, #8a2be2, #9370db, #dda0dd) !important;
+    opacity: 0.8;
+}
+
+.tabbrowser-tab[usercontextid="9"][selected="true"] .tab-background {
+    background-image: linear-gradient(135deg, #4b0082, #8a2be2, #9370db, #dda0dd) !important;
+    opacity: 1;
+}
+
+[usercontextid="9"] {
+    --identity-icon-color: #8a2be2 !important;
+    --identity-tab-color: #4b0082 !important;
+}
+
+/* Also color the urlbar container indicator */
+#userContext-indicator[data-identity-icon="fingerprint"][data-identity-color="blue"] {
+    background: linear-gradient(135deg, #000000, #0000ff, #ffffff) !important;
+}
+
+/* ========================================================
+   GLOBAL BROWSER THEMING BASED ON ACTIVE CONTAINER
+   ======================================================== */
+
+/* When goatweb is the active tab */
+:root:has(.tabbrowser-tab[selected="true"][usercontextid="8"]),
+#main-window:has(.tabbrowser-tab[selected="true"][usercontextid="8"]) {
+    /* Zen browser specific variables */
+    --zen-primary-color: #0044ff !important;
+    --zen-colors-primary: #0044ff !important;
+    --zen-colors-secondary: #000000 !important;
+    --zen-colors-tertiary: #ffffff !important;
+    
+    /* General Firefox/Zen UI overrides */
+    --lwt-accent-color: #050505 !important;
+    --lwt-text-color: #ffffff !important;
+    --toolbar-bgcolor: linear-gradient(135deg, #000000, #002266, #003399) !important;
+    --toolbar-color: #ffffff !important;
+    --toolbar-field-background-color: #000000 !important;
+    --toolbar-field-color: #ffffff !important;
+    --toolbar-field-focus-background-color: #001133 !important;
+    
+    /* Sidebar specific variables */
+    --sidebar-background-color: #001133 !important;
+    --zen-sidebar-background: linear-gradient(180deg, #050505, #001144) !important;
+}
+
+/* Structural element backgrounds for goatweb */
+#main-window:has(.tabbrowser-tab[selected="true"][usercontextid="8"]) #nav-bar,
+#main-window:has(.tabbrowser-tab[selected="true"][usercontextid="8"]) #PersonalToolbar,
+#main-window:has(.tabbrowser-tab[selected="true"][usercontextid="8"]) #navigator-toolbox {
+    background: linear-gradient(135deg, #000000, #001144, #002266) !important;
+    color: white !important;
+}
+
+#main-window:has(.tabbrowser-tab[selected="true"][usercontextid="8"]) #sidebar-box,
+#main-window:has(.tabbrowser-tab[selected="true"][usercontextid="8"]) #tabbrowser-tabs {
+    background: linear-gradient(180deg, #050505, #001144) !important;
+}
+
+/* When college is the active tab */
+:root:has(.tabbrowser-tab[selected="true"][usercontextid="9"]),
+#main-window:has(.tabbrowser-tab[selected="true"][usercontextid="9"]) {
+    /* Zen browser specific variables */
+    --zen-primary-color: #8a2be2 !important;
+    --zen-colors-primary: #8a2be2 !important;
+    --zen-colors-secondary: #4b0082 !important;
+    --zen-colors-tertiary: #dda0dd !important;
+    
+    /* General Firefox/Zen UI overrides */
+    --lwt-accent-color: #2a004f !important;
+    --lwt-text-color: #ffffff !important;
+    --toolbar-bgcolor: linear-gradient(135deg, #2a004f, #4b0082, #6a0dad) !important;
+    --toolbar-color: #ffffff !important;
+    --toolbar-field-background-color: #3b0066 !important;
+    --toolbar-field-color: #ffffff !important;
+    --toolbar-field-focus-background-color: #4b0082 !important;
+    
+    /* Sidebar specific variables */
+    --sidebar-background-color: #4b0082 !important;
+    --zen-sidebar-background: linear-gradient(180deg, #2a004f, #4b0082, #6a0dad) !important;
+}
+
+/* Structural element backgrounds for college */
+#main-window:has(.tabbrowser-tab[selected="true"][usercontextid="9"]) #nav-bar,
+#main-window:has(.tabbrowser-tab[selected="true"][usercontextid="9"]) #PersonalToolbar,
+#main-window:has(.tabbrowser-tab[selected="true"][usercontextid="9"]) #navigator-toolbox {
+    background: linear-gradient(135deg, #2a004f, #4b0082, #6a0dad) !important;
+    color: white !important;
+}
+
+#main-window:has(.tabbrowser-tab[selected="true"][usercontextid="9"]) #sidebar-box,
+#main-window:has(.tabbrowser-tab[selected="true"][usercontextid="9"]) #tabbrowser-tabs {
+    background: linear-gradient(180deg, #2a004f, #4b0082, #6a0dad) !important;
+}

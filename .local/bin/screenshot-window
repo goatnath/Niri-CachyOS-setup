@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Active window, annotate with satty
+mkdir -p ~/Pictures/Screenshots
+OUT=~/Pictures/Screenshots/$(date +%Y%m%d_%H%M%S).png
+if command -v grimblast &>/dev/null; then
+    grimblast --notify save active - | satty --filename - --output-filename "$OUT"
+else
+    grim -g "$(slurp)" - | satty --filename - --output-filename "$OUT"
+fi

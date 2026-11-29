@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Set Playlist
+Comment=Save the Spotify playlist link you copied for Vibe
+Icon=edit-paste
+Exec=/home/goatnath/.local/bin/quickdeck set-playlist
+Terminal=false
+Categories=Utility;
+Keywords=Quickdeck;

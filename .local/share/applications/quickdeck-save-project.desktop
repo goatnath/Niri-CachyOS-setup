@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Save Project
+Comment=Save a folder, links, and your next step
+Icon=document-save
+Exec=/home/goatnath/.local/bin/project-resume save
+Terminal=false
+Categories=Utility;
+Keywords=Quickdeck;Project;Resume;

@@ -1,4 +1,5 @@
 binds {
+    Mod+Space hotkey-overlay-title="Open Noctalia launcher" { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
     // ─── Core Basics (Launchers & Closing) ───
     Mod+Return                          { spawn "ghostty"; }
     Mod+N                               { spawn "noctalia" "msg" "panel-toggle" "control-center"; }

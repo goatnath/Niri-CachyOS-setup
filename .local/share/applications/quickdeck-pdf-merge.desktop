@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Merge PDFs
+Comment=Combine PDF files in reading order
+Icon=application-pdf
+Exec=/home/goatnath/.local/bin/quickdeck-pdf merge
+Terminal=false
+Categories=Utility;
+Keywords=Quickdeck;PDF;

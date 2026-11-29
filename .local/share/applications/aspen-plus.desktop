@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Aspen Plus (local Windows)
+Comment=Run the Aspen Plus Windows VM on this laptop
+Exec="/home/goatnath/software/aspen-plus/aspen-plus" --desktop
+Icon=computer
+Terminal=false
+Categories=Education;Engineering;

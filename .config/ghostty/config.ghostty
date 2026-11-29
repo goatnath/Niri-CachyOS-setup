@@ -1,0 +1,23 @@
+theme = noctalia
+
+# Violet desktop palette
+background = #111019
+foreground = #e7e5f1
+cursor-color = #c7b9ff
+selection-background = #494060
+selection-foreground = #f5f0ff
+
+# Window surface
+background-opacity = 0.94
+background-blur = true
+
+# Geometry & Padding
+window-padding-x = 17
+window-padding-y = 13
+window-padding-balance = true
+
+# Cursor Aesthetics
+cursor-style = bar
+cursor-style-blink = true
+cursor-click-to-move = true
+mouse-hide-while-typing = true

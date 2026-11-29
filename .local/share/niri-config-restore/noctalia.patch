@@ -1,0 +1,345 @@
+diff --git a/src/dbus/tray/tray_service.cpp b/src/dbus/tray/tray_service.cpp
+index 2aa721e8e..8bebe64ae 100644
+--- a/src/dbus/tray/tray_service.cpp
++++ b/src/dbus/tray/tray_service.cpp
+@@ -1465,6 +1465,84 @@ bool TrayService::openContextMenu(const std::string& itemId, std::int32_t x, std
+   }
+ }
+ 
++bool TrayService::isWarpItem(const std::string& itemId) const {
++  const auto it = m_items.find(itemId);
++  if (it == m_items.end()) {
++    return false;
++  }
++  const auto& item = it->second;
++  if (item.busName == "com.cloudflare.WarpTaskbar" ||
++      item.processName == "warp-taskbar" ||
++      item.title == "warp-taskbar") {
++    return true;
++  }
++  const auto lowerBus = StringUtils::toLower(item.busName);
++  const auto lowerProc = StringUtils::toLower(item.processName);
++  const auto lowerTitle = StringUtils::toLower(item.title);
++  return lowerBus.contains("warp") || lowerProc.contains("warp") || lowerTitle.contains("warp-taskbar");
++}
++
++bool TrayService::activateOpenMainWindow(const std::string& itemId) {
++  if (!ensureItemProxy(itemId)) {
++    return false;
++  }
++  const auto itemIt = m_items.find(itemId);
++  if (itemIt == m_items.end() || itemIt->second.busName.empty() || itemIt->second.menuObjectPath.empty()) {
++    return false;
++  }
++
++  ensureMenuCache(itemId, itemIt->second.busName, itemIt->second.menuObjectPath);
++  auto cacheIt = m_menuCache.find(itemId);
++  if (cacheIt == m_menuCache.end() || cacheIt->second.proxy == nullptr) {
++    return false;
++  }
++
++  auto entries = entriesForParent(cacheIt->second.entriesById, cacheIt->second.childrenByParent, 0);
++  for (const auto& entry : entries) {
++    const auto lower = StringUtils::toLower(entry.label);
++    if (lower.contains("open main window") || lower.contains("open") || lower.contains("main window")) {
++      return activateMenuEntry(itemId, entry.id);
++    }
++  }
++
++  try {
++    cacheIt->second.proxy->callMethodAsync("GetLayout")
++        .onInterface(kMenuInterface)
++        .withTimeout(std::chrono::milliseconds(2000))
++        .withArguments(static_cast<std::int32_t>(0), static_cast<std::int32_t>(-1), requestedMenuProperties())
++        .uponReplyInvoke([this, itemId](std::optional<sdbus::Error> error, std::uint32_t revision, DbusMenuLayout layout) {
++          if (error.has_value()) {
++            kLog.debug("activateOpenMainWindow: GetLayout failed id={} err={}", itemId, error->what());
++            return;
++          }
++          auto replyCacheIt = m_menuCache.find(itemId);
++          if (replyCacheIt == m_menuCache.end() || replyCacheIt->second.proxy == nullptr) {
++            return;
++          }
++          replyCacheIt->second.revision = revision;
++          ingestLayoutNode(layout, replyCacheIt->second.entriesById, replyCacheIt->second.childrenByParent);
++          replyCacheIt->second.loadedParents.insert(0);
++          replyCacheIt->second.rootLoaded = true;
++
++          auto entries = entriesForParent(replyCacheIt->second.entriesById, replyCacheIt->second.childrenByParent, 0);
++          for (const auto& entry : entries) {
++            const auto lower = StringUtils::toLower(entry.label);
++            if (lower.contains("open main window") || lower.contains("open") || lower.contains("main window")) {
++              (void)activateMenuEntry(itemId, entry.id);
++              return;
++            }
++          }
++          if (!entries.empty()) {
++            (void)activateMenuEntry(itemId, entries.front().id);
++          }
++        });
++    return true;
++  } catch (const sdbus::Error& e) {
++    kLog.debug("activateOpenMainWindow dispatch failed id={} err={}", itemId, e.what());
++    return false;
++  }
++}
++
+ void TrayService::onRegisterStatusNotifierItem(const std::string& serviceOrPath, const std::string& senderBusName) {
+   const auto t0 = std::chrono::steady_clock::now();
+   if (serviceOrPath.empty()) {
+diff --git a/src/dbus/tray/tray_service.h b/src/dbus/tray/tray_service.h
+index 1e8445fa1..ed0a59390 100644
+--- a/src/dbus/tray/tray_service.h
++++ b/src/dbus/tray/tray_service.h
+@@ -88,6 +88,8 @@ public:
+   [[nodiscard]] std::vector<std::string> registeredItems() const;
+   [[nodiscard]] bool activateItem(const std::string& itemId, std::int32_t x = 0, std::int32_t y = 0);
+   [[nodiscard]] bool openContextMenu(const std::string& itemId, std::int32_t x = 0, std::int32_t y = 0);
++  [[nodiscard]] bool isWarpItem(const std::string& itemId) const;
++  [[nodiscard]] bool activateOpenMainWindow(const std::string& itemId);
+ 
+ private:
+   struct MenuCache {
+diff --git a/src/shell/bar/bar.cpp b/src/shell/bar/bar.cpp
+index 60e6a9736..c6cf18fa1 100644
+--- a/src/shell/bar/bar.cpp
++++ b/src/shell/bar/bar.cpp
+@@ -20,6 +20,7 @@
+ #include "shell/bar/widgets/plugin_widget.h"
+ #include "shell/bar/widgets/taskbar_widget.h"
+ #include "shell/bar/widgets/tray_widget.h"
++#include "shell/bar/widgets/workspaces_widget.h"
+ #include "shell/panel/panel_manager.h"
+ #include "shell/surface/shadow.h"
+ #include "shell/tooltip/tooltip_manager.h"
+@@ -205,6 +206,96 @@ namespace {
+     }
+   }
+ 
++  float mainAxisStart(const Node& node, bool isVertical) { return isVertical ? node.y() : node.x(); }
++
++  float mainAxisEnd(const Node& node, bool isVertical) {
++    return mainAxisStart(node, isVertical) + (isVertical ? node.height() : node.width());
++  }
++
++  void widenBarHitTarget(Node& node, bool isVertical, float before, float after) {
++    auto outset = node.hitTestOutset();
++    if (isVertical) {
++      outset.top = std::max(outset.top, before);
++      outset.bottom = std::max(outset.bottom, after);
++    } else {
++      outset.left = std::max(outset.left, before);
++      outset.right = std::max(outset.right, after);
++    }
++    node.setHitTestOutset(outset);
++  }
++
++  void widenBarWidgetHitTargets(
++      const std::vector<std::unique_ptr<Widget>>& widgets, bool isVertical, float edgeOutset
++  ) {
++    struct Target {
++      Widget* widget;
++      Node* bounds;
++    };
++    std::vector<Target> targets;
++    targets.reserve(widgets.size());
++    for (const auto& widget : widgets) {
++      Node* bounds = widget->layoutBoundsNode();
++      if (bounds != nullptr
++          && bounds->visible()
++          && bounds->participatesInLayout()
++          && mainAxisEnd(*bounds, isVertical) > mainAxisStart(*bounds, isVertical)
++          && (targets.empty() || targets.back().bounds != bounds)) {
++        targets.push_back({widget.get(), bounds});
++      }
++    }
++
++    for (std::size_t i = 0; i < targets.size(); ++i) {
++      const auto [widget, bounds] = targets[i];
++      Node* outer = widget->outerNode();
++      // Grouped capsules already split their gaps and honor accordion clipping.
++      if (widget->isBarClickThrough() || !outer->hitTestVisible() || (outer != bounds && outer->parent() != bounds)) {
++        continue;
++      }
++      const float before = i == 0
++          ? edgeOutset
++          : std::max(0.0F, mainAxisStart(*bounds, isVertical) - mainAxisEnd(*targets[i - 1].bounds, isVertical)) * 0.5F;
++      const float after = i + 1 == targets.size()
++          ? edgeOutset
++          : std::max(0.0F, mainAxisStart(*targets[i + 1].bounds, isVertical) - mainAxisEnd(*bounds, isVertical)) * 0.5F;
++      widenBarHitTarget(*bounds, isVertical, before, after);
++      // A single capsule clips its widget to the shell, so extend both sides of that clip.
++      float widgetBefore = before;
++      float widgetAfter = after;
++      if (outer != bounds) {
++        const float shellSize = mainAxisEnd(*bounds, isVertical) - mainAxisStart(*bounds, isVertical);
++        widgetBefore += mainAxisStart(*outer, isVertical);
++        widgetAfter += shellSize - mainAxisEnd(*outer, isVertical);
++        widenBarHitTarget(*outer, isVertical, widgetBefore, widgetAfter);
++      }
++
++      Node* root = widget->root();
++      if (dynamic_cast<InputArea*>(root) != nullptr) {
++        widenBarHitTarget(*root, isVertical, widgetBefore, widgetAfter);
++      }
++      // The tray and workspace strip have individual input areas inside the widget.
++      if (dynamic_cast<TrayWidget*>(widget) == nullptr && dynamic_cast<WorkspacesWidget*>(widget) == nullptr) {
++        continue;
++      }
++      InputArea* previous = nullptr;
++      for (const auto& child : root->children()) {
++        auto* area = dynamic_cast<InputArea*>(child.get());
++        if (area == nullptr || !area->enabled() || !area->visible() || !area->hitTestVisible()) {
++          continue;
++        }
++        const float gap = previous == nullptr ? widgetBefore
++            : std::max(0.0F, mainAxisStart(*area, isVertical) - mainAxisEnd(*previous, isVertical)) * 0.5F;
++        widenBarHitTarget(*area, isVertical, gap, 0.0F);
++        if (previous != nullptr) {
++          widenBarHitTarget(*previous, isVertical, 0.0F, gap);
++        }
++        previous = area;
++      }
++      if (previous != nullptr) {
++        widenBarHitTarget(*previous, isVertical, 0.0F, widgetAfter);
++      }
++    }
++  }
++
+   Widget* widgetAtPoint(const std::vector<std::unique_ptr<Widget>>& widgets, float sceneX, float sceneY) {
+     for (const auto& widgetPtr : std::views::reverse(widgets)) {
+       auto* widget = widgetPtr.get();
+@@ -1258,7 +1349,6 @@ namespace {
+       );
+     }
+ 
+-    applyBarWidgetHitTargets(instance.startSection, instance.startSlot, isVertical);
+     applyBarWidgetHitTargets(instance.startSection, instance.startSlot, isVertical);
+     applyBarWidgetHitTargets(instance.centerSection, instance.centerSlot, isVertical);
+     applyBarWidgetHitTargets(instance.endSection, instance.endSlot, isVertical);
+@@ -1369,6 +1459,17 @@ namespace {
+       placeGroupHoverPills(instance.centerCapsuleRuns);
+       placeGroupHoverPills(instance.endCapsuleRuns);
+     }
++    const float edgeHitOutset = static_cast<float>(instance.barConfig.widgetSpacing) * 0.5F;
++    const float marginHitOutset = std::min(contentMainStart, edgeHitOutset);
++    instance.startSlot->setHitTestOutset(
++        isVertical ? HitTestOutset{.top = marginHitOutset} : HitTestOutset{.left = marginHitOutset}
++    );
++    instance.endSlot->setHitTestOutset(
++        isVertical ? HitTestOutset{.bottom = marginHitOutset} : HitTestOutset{.right = marginHitOutset}
++    );
++    widenBarWidgetHitTargets(instance.startWidgets, isVertical, edgeHitOutset);
++    widenBarWidgetHitTargets(instance.centerWidgets, isVertical, edgeHitOutset);
++    widenBarWidgetHitTargets(instance.endWidgets, isVertical, edgeHitOutset);
+     if (screenEdgeClick) {
+       auto extendHitTestOutsetToScreenEdge = [&](Node* node, bool start) {
+         if (node == nullptr) {
+diff --git a/src/shell/bar/widgets/tray_widget.cpp b/src/shell/bar/widgets/tray_widget.cpp
+index 568aae843..859e8e77b 100644
+--- a/src/shell/bar/widgets/tray_widget.cpp
++++ b/src/shell/bar/widgets/tray_widget.cpp
+@@ -781,6 +781,22 @@ void TrayWidget::rebuild(Renderer& renderer) {
+         return;
+       }
+       const auto [x, y] = trayPointerCoords(*areaPtr, data);
++      if (m_tray->isWarpItem(itemId)) {
++        if (data.button == BTN_LEFT) {
++          (void)m_tray->activateOpenMainWindow(itemId);
++          if (m_itemActivated) {
++            m_itemActivated();
++          }
++        } else if (data.button == BTN_RIGHT) {
++          if (m_tray->itemUsesDBusMenu(itemId)) {
++            m_tray->requestMenuToggle(itemId, m_contentScale);
++          } else {
++            (void)m_tray->openContextMenu(itemId, x, y);
++          }
++        }
++        return;
++      }
++
+       if (data.button == BTN_LEFT) {
+         (void)m_tray->activateItem(itemId, x, y);
+         if (m_itemActivated) {
+diff --git a/src/shell/launcher/launcher_panel.cpp b/src/shell/launcher/launcher_panel.cpp
+index df4cbab6d..36e2a0302 100644
+--- a/src/shell/launcher/launcher_panel.cpp
++++ b/src/shell/launcher/launcher_panel.cpp
+@@ -109,6 +109,23 @@ namespace {
+ 
+   [[nodiscard]] bool isDetailPresentation(const LauncherResult& result) { return result.presentation == "detail"; }
+ 
++  std::optional<LauncherResult> desktopCalculatorResult() {
++    const auto& entries = desktopEntries();
++    const auto app = std::ranges::find(entries, "qalculate-gtk", &DesktopEntry::id);
++    if (app == entries.end()) {
++      return std::nullopt;
++    }
++    LauncherResult result;
++    result.id = app->path;
++    result.desktopEntryPath = app->path;
++    result.providerId = kApplicationsProviderId;
++    result.title = app->name;
++    result.subtitle = app->comment;
++    result.iconName = app->icon;
++    result.glyphName = "calculator";
++    return result;
++  }
++
+   [[nodiscard]] std::string providerOverviewId(std::string_view prefix) {
+     std::string id(kProviderOverviewResultPrefix);
+     id += prefix;
+@@ -2566,6 +2583,7 @@ void LauncherPanel::onInputChanged(const std::string& text) {
+         }
+         if (text.size() >= prefix.size()
+             && std::string_view(text).starts_with(prefix)
++            && (text.size() == prefix.size() || text[prefix.size()] == ' ')
+             && (activeProvider == nullptr || prefix.size() > activeProvider->prefix().size())) {
+           activeProvider = provider.get();
+           queryText = std::string_view(text).substr(prefix.size());
+@@ -2602,6 +2620,11 @@ void LauncherPanel::onInputChanged(const std::string& text) {
+       }
+       sortResultsByScore(m_allResults);
+       newCategories = activeProvider->categories();
++      if (activeProvider->id() == "Calculator" && StringUtils::trim(queryText).empty()) {
++        if (auto app = desktopCalculatorResult()) {
++          m_allResults = {std::move(*app)};
++        }
++      }
+     } else if (startsWithLauncherPrefix(text)) {
+       m_allResults = providerOverviewResults(text);
+       m_showingProviderOverview = true;
+@@ -3155,6 +3178,14 @@ std::vector<LauncherResult> LauncherPanel::providerOverviewResults(std::string_v
+       continue;
+     }
+ 
++    if (provider->id() == "Calculator") {
++      if (auto app = desktopCalculatorResult()) {
++        app->score = score;
++        results.push_back(std::move(*app));
++        continue;
++      }
++    }
++
+     LauncherResult result;
+     result.id = providerOverviewId(prefix);
+     result.providerId = std::string(kProviderOverviewProviderId);
+@@ -3167,6 +3198,17 @@ std::vector<LauncherResult> LauncherPanel::providerOverviewResults(std::string_v
+ 
+   if (!filter.empty()) {
+     sortResultsByScore(results);
++    const auto apps = std::ranges::find(m_providers, kApplicationsProviderId,
++                                       [](const auto& provider) { return provider->id(); });
++    if (apps != m_providers.end()) {
++      for (auto& app : (*apps)->query(filter)) {
++        if (std::ranges::find(results, app.id, &LauncherResult::id) != results.end()) {
++          continue;
++        }
++        app.providerId = kApplicationsProviderId;
++        results.push_back(std::move(app));
++      }
++    }
+   }
+   return results;
+ }

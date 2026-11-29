@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Select a region, annotate with satty, save to ~/Pictures/Screenshots
+mkdir -p ~/Pictures/Screenshots
+OUT=~/Pictures/Screenshots/$(date +%Y%m%d_%H%M%S).png
+if command -v grimblast &>/dev/null; then
+    grimblast --notify save area - | satty --filename - --output-filename "$OUT"
+else
+    grim -g "$(slurp)" - | satty --filename - --output-filename "$OUT"
+fi

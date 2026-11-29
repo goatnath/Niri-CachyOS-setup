@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Extract Pages
+Comment=Save selected PDF pages to a new file
+Icon=application-pdf
+Exec=/home/goatnath/.local/bin/quickdeck-pdf extract
+Terminal=false
+Categories=Utility;
+Keywords=Quickdeck;PDF;

@@ -1,0 +1,83 @@
+config_version = 15
+
+[bar.default]
+end = [ "pomodoro", "clipboard", "tray", "network", "battery", "clock" ]
+
+    [bar.default.dead_zone.actions]
+    left = "exec noctalia msg panel-toggle control-center"
+
+[calendar]
+enabled = true
+
+[[control_center.shortcuts]]
+type = "wifi"
+
+[[control_center.shortcuts]]
+type = "bluetooth"
+
+[[control_center.shortcuts]]
+type = "caffeine"
+
+[[control_center.shortcuts]]
+type = "notification"
+
+[[control_center.shortcuts]]
+type = "power_profile"
+
+[[control_center.shortcuts]]
+type = "nightlight"
+
+[desktop_widgets]
+schema_version = 2
+widget_order = []
+
+    [desktop_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+    [desktop_widgets.widget]
+
+[keybinds]
+validate = [ "Return", "KP_Enter", "space" ]
+
+[location]
+auto_locate = true
+
+[plugin_settings."goatnath/spotify-lyrics"]
+lyrics-panel_open_near_click = true
+lyrics-panel_placement = "attached"
+lyrics-panel_position = "top_left"
+
+[plugins]
+enabled = [ "noctalia/screen_recorder", "noctalia/spotify-lyrics", "thepunkoff/pomodoro" ]
+
+[shell]
+niri_overview_type_to_launch_enabled = true
+
+    [shell.launcher]
+    app_grid = true
+
+    [shell.panel]
+    transparency_mode = "glass"
+
+[theme]
+builtin = "Ayu"
+community_palette = "GitHub Dark"
+mode = "dark"
+
+    [theme.templates]
+    builtin_ids = [ "btop", "cava", "gtk3", "gtk4", "ghostty", "niri", "qt" ]
+    community_ids = [ "spicetify", "zen-browser", "zed", "discord" ]
+
+[wallpaper]
+directory = "/home/goatnath/Pictures/Wallpapers"
+
+    [wallpaper.default]
+    path = "/home/goatnath/Pictures/Wallpapers/wallhaven-47152y.png"
+
+    [wallpaper.last]
+    path = "/home/goatnath/Pictures/Wallpapers/wallhaven-47152y.png"
+
+    [wallpaper.monitors.eDP-1]
+    path = "/home/goatnath/Pictures/Wallpapers/wallhaven-47152y.png"

@@ -1,0 +1,117 @@
+#!/usr/bin/python3
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+from gi.repository import GLib
+
+
+def dialog(*args):
+    response = subprocess.run(["zenity", *args], capture_output=True, text=True)
+    if response.returncode == 1:
+        return None
+    response.check_returncode()
+    return response.stdout.removesuffix("\n")
+
+
+def pdf_command(*args):
+    result = subprocess.run(args, capture_output=True, text=True, errors="replace",
+                            env={**os.environ, "LC_ALL": "C"})
+    if result.returncode:
+        raise ValueError(result.stderr.strip() or "Could not process this PDF.")
+    return result.stdout
+
+
+def pick(title):
+    name = dialog("--file-selection", "--title=" + title, "--file-filter=PDF files | *.[pP][dD][fF]")
+    return Path(name) if name else None
+
+
+def pages_for(text, count):
+    pages = []
+    for token in text.split(","):
+        match = re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+)\s*)?", token)
+        if not match:
+            raise ValueError("Enter page numbers or ranges, such as 1-3, 7.")
+        first, last = int(match[1]), int(match[2] or match[1])
+        if not 1 <= first <= last <= count:
+            raise ValueError(f"Use ascending ranges within pages 1–{count}.")
+        pages.extend(range(first, last + 1))
+    return pages
+
+
+def export(files, pages, dest):
+    with TemporaryDirectory(dir=dest.parent) as scratch:
+        work = Path(scratch)
+        output = work / "result.pdf"
+        if pages is not None:
+            # Poppler treats percent signs in the output pattern as format codes.
+            pattern = str(work).replace("%", "%%") + "/page-%d.pdf"
+            ordered = sorted(set(pages))
+            start = previous = ordered[0]
+            for page in ordered[1:] + [ordered[-1] + 2]:
+                if page != previous + 1:
+                    pdf_command("pdfseparate", "-f", str(start), "-l", str(previous),
+                                str(files[0]), pattern)
+                    start = page
+                previous = page
+            files = [work / f"page-{page}.pdf" for page in pages]
+        pdf_command("pdfunite", *map(str, files), str(output))
+        os.link(output, dest)
+
+
+def main(action):
+    first = pick("Choose the first PDF" if action == "merge" else "Choose a PDF")
+    if not first:
+        return
+    files = [first]
+    pages = None
+    if action == "merge":
+        while True:
+            following = pick(f"Choose PDF {len(files) + 1} in reading order")
+            if not following:
+                return
+            files.append(following)
+            if dialog("--question", "--title=Merge PDFs", "--text=Add another PDF?",
+                      "--ok-label=Add another", "--cancel-label=Choose output") is None:
+                break
+        suggestion = first.with_name(first.stem + "-merged.pdf")
+    else:
+        count = int(re.search(r"^Pages:\s+(\d+)", pdf_command("pdfinfo", str(first)), re.M)[1])
+        hint = f"Pages to extract (1–{count}), e.g. 1-3, 7"
+        while True:
+            answer = dialog("--entry", "--title=Extract Pages", "--text=" + hint)
+            if answer is None:
+                return
+            try:
+                pages = pages_for(answer, count)
+                break
+            except ValueError as error:
+                hint = str(error)
+        suggestion = first.with_name(first.stem + "-pages.pdf")
+    while True:
+        name = dialog("--file-selection", "--save", "--title=Save as a new PDF", "--filename=" + str(suggestion))
+        if not name:
+            return
+        dest = Path(name)
+        if dest.suffix.lower() != ".pdf":
+            dest = dest.with_name(dest.name + ".pdf")
+        try:
+            export(files, pages, dest)
+            break
+        except FileExistsError:
+            dialog("--info", "--text=That name is already in use. Choose a new filename.")
+    subprocess.run(["notify-send", "PDF saved", GLib.markup_escape_text(str(dest))])
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] not in (["merge"], ["extract"]):
+        sys.exit("Choose merge or extract")
+    try:
+        main(sys.argv[1])
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        dialog("--error", "--no-markup", "--text=" + str(error))
+        sys.exit(1)

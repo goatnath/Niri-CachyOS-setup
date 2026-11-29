@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Paste Clean
+Comment=Rejoin wrapped clipboard text for pasting
+Icon=edit-paste
+Exec=/home/goatnath/.local/bin/quickdeck-tools paste-clean
+Terminal=false
+Categories=Utility;
+Keywords=Quickdeck;

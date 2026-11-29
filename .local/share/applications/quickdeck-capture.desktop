@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Capture
+Comment=Add a timestamped thought to your local inbox
+Icon=document-edit
+Exec=/home/goatnath/.local/bin/quickdeck-tools capture
+Terminal=false
+Categories=Utility;
+Keywords=Quickdeck;

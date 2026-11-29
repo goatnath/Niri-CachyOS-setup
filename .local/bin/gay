@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""gay - 'sl'-style typo handler for 'agy' that displays an animated pride flag wave."""
+
+import math
+import os
+import shutil
+import sys
+import time
+
+FLAGS = {
+    "Rainbow": [(228, 3, 3), (255, 140, 0), (255, 237, 0), (0, 128, 38), (36, 64, 142), (115, 41, 130)],
+    "Transgender": [(85, 205, 252), (247, 168, 184), (255, 255, 255), (247, 168, 184), (85, 205, 252)],
+    "Bisexual": [(214, 2, 112), (214, 2, 112), (155, 79, 150), (0, 56, 168), (0, 56, 168)],
+    "Non-Binary": [(255, 244, 51), (255, 255, 255), (155, 89, 208), (44, 44, 44)],
+    "Gay Men (MLM)": [(7, 141, 112), (152, 232, 193), (255, 255, 255), (123, 173, 226), (61, 26, 120)],
+    "Lesbian": [(213, 45, 0), (239, 118, 39), (255, 154, 86), (255, 255, 255), (209, 98, 164), (181, 86, 144), (163, 2, 98)],
+    "Pansexual": [(255, 33, 140), (255, 216, 0), (33, 177, 255)],
+    "Asexual": [(0, 0, 0), (163, 163, 163), (255, 255, 255), (128, 0, 128)],
+}
+
+
+def main():
+    # 1. Non-blocking & CI-safe checks:
+    # If not connected to a TTY or running in CI/pipes, exit immediately with a single clean message
+    if not sys.stdout.isatty() or os.environ.get("CI") == "true" or os.environ.get("NO_COLOR"):
+        print("🏳️‍🌈 Did you mean 'agy'?")
+        return
+
+    duration_sec = 2.5
+    start_time = time.time()
+    sys.stdout.write("\x1b[?25l\x1b[2J")  # Hide cursor, clear screen
+
+    try:
+        while time.time() - start_time < duration_sec:
+            cols, rows = shutil.get_terminal_size((80, 24))
+            t = (time.time() - start_time) * 12
+            buffer = ["\x1b[H"]
+
+            flag_names = list(FLAGS.keys())
+            flag_idx = int((time.time() - start_time) * 1.5) % len(flag_names)
+            colors = FLAGS[flag_names[flag_idx]]
+            num_stripes = len(colors)
+
+            title = f" 🏳️‍🌈 Did you mean 'agy'? ({flag_names[flag_idx]}) 🏳️‍⚧️ "
+            pad_left = max(0, (cols - len(title)) // 2)
+
+            for r in range(rows - 1):
+                if r == 1:
+                    buffer.append(" " * pad_left + f"\x1b[1;37m{title}\x1b[0m\n")
+                    continue
+
+                stripe_idx = int((r / max(1, rows - 2)) * num_stripes) % num_stripes
+                cr, cg, cb = colors[stripe_idx]
+
+                row_str = []
+                for c in range(cols):
+                    wave = math.sin(c * 0.15 + t + r * 0.2)
+                    brightness = 1.0 + 0.15 * wave
+                    fr = min(255, max(0, int(cr * brightness)))
+                    fg = min(255, max(0, int(cg * brightness)))
+                    fb = min(255, max(0, int(cb * brightness)))
+                    char = "✦" if int(c + t) % 20 == 0 else " "
+                    row_str.append(f"\x1b[48;2;{fr};{fg};{fb}m\x1b[38;2;255;255;255m{char}")
+
+                row_str.append("\x1b[0m\n")
+                buffer.append("".join(row_str))
+
+            sys.stdout.write("".join(buffer))
+            sys.stdout.flush()
+            time.sleep(0.04)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        sys.stdout.write("\x1b[?25h\x1b[0m\x1b[2J\x1b[H")  # Show cursor, reset screen
+        sys.stdout.flush()
+
+
+if __name__ == "__main__":
+    main()
