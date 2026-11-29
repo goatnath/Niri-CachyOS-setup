@@ -19,3 +19,11 @@ include "./cfg/autostart-niri-native.kdl"
 //include "dms/windowrules.kdl"
 
 include "noctalia.kdl"
+
+// Apply the softer focus outline after Noctalia's generated palette.
+layout {
+    focus-ring {
+        width 2
+        active-color "#746ba8"
+    }
+}

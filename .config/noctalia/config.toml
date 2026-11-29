@@ -4,6 +4,13 @@
 
 [widget.workspaces]
 type = "workspaces"
+style = "focus_hint"
+show_labels = true
+show_icons = false
+label_source = "id"
+focused_color = "primary"
+occupied_color = "#777385"
+empty_color = "#777385"
 
 [widget.tray]
 type = "tray"
@@ -14,7 +21,7 @@ type = "clipboard"
 
 [widget.clock]
 type = "clock"
-format = "%I:%M %p - %A, %b %d"
+format = "%a %-d · %-I:%M %p"
 
 [widget.network]
 type = "network"
@@ -36,32 +43,43 @@ show_label = false
 custom_image = "/usr/share/pixmaps/archlinux-logo.svg"
 custom_image_colorize = true
 
-[widget.center-spacer-left]
-type = "spacer"
-length = 24
-
-[widget.center-spacer-right]
-type = "spacer"
-length = 24
-
 [widget.media]
 type = "media"
-min_length = 220.0
+hide_artist = true
+hide_when_no_media = true
+min_length = 0.0
+max_length = 330.0
+title_scroll = "on_hover"
 
-[widget.lyrics]
-type = "noctalia/spotify-lyrics:lyrics"
-
-[widget.media-spacer-left]
-type = "spacer"
-length = 24
+[widget.media.actions]
+left = "panel-toggle noctalia/spotify-lyrics:lyrics-panel"
+middle = "panel-toggle control-center media"
 
 [widget.pomodoro]
 type = "thepunkoff/pomodoro:widget"
 
 [bar.default]
-center = [ "center-spacer-left", "control-center", "center-spacer-right" ]
+center = [ "control-center" ]
 end = [ "pomodoro", "clipboard", "tray", "network", "battery", "clock" ]
-start = [ "launcher", "workspaces", "media-spacer-left", "media", "lyrics" ]
+start = [ "launcher", "workspaces", "media" ]
+margin_edge = 8
+margin_ends = 64
+padding = 14
+widget_spacing = 12
+thickness = 36
+radius = 12
+background_opacity = 1.0
+border = "#292834"
+border_width = 1.0
+
+[theme]
+source = "custom"
+custom_palette = "Violet"
+
+[plugin_settings."noctalia/spotify-lyrics"]
+lyrics-panel_open_near_click = true
+lyrics-panel_placement = "floating"
+lyrics-panel_position = "top_left"
 
 [plugins]
 enabled = [ "noctalia/spotify-lyrics", "noctalia/screen_recorder", "thepunkoff/pomodoro" ]
@@ -74,4 +92,4 @@ copy_to_clipboard = true
 transition = []
 blurred_desktop = false
 blur_intensity = 0.0
-tint_intensity = 0.0
+tint_intensity = 0.10
