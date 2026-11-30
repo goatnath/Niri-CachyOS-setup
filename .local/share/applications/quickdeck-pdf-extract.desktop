@@ -5,5 +5,5 @@ Comment=Save selected PDF pages to a new file
 Icon=application-pdf
 Exec=/home/goatnath/.local/bin/quickdeck-pdf extract
 Terminal=false
-Categories=Utility;
+Categories=X-Quickdeck-Files;Utility;
 Keywords=Quickdeck;PDF;

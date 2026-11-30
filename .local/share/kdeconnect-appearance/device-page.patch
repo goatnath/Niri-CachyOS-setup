@@ -1,0 +1,94 @@
+diff --git a/app/qml/DevicePage.qml b/app/qml/DevicePage.qml
+index 5322278..b66e24c 100644
+--- a/app/qml/DevicePage.qml
++++ b/app/qml/DevicePage.qml
+@@ -67,6 +67,48 @@ Kirigami.ScrollablePage {
+     ListView {
+         id: pluginsListView
+ 
++        header: Rectangle {
++            width: pluginsListView.width
++            visible: root.currentDevice.isPaired && root.currentDevice.isReachable
++            height: visible ? summary.implicitHeight + 2 * Kirigami.Units.largeSpacing : 0
++            color: Kirigami.Theme.alternateBackgroundColor
++            radius: Kirigami.Units.smallSpacing
++
++            ColumnLayout {
++                id: summary
++                anchors.left: parent.left
++                anchors.right: parent.right
++                anchors.top: parent.top
++                anchors.margins: Kirigami.Units.largeSpacing
++                spacing: Kirigami.Units.largeSpacing
++
++                Flow {
++                    Layout.fillWidth: true
++                    spacing: Kirigami.Units.largeSpacing
++                    QQC2.Label { text: i18n("Connected"); color: Kirigami.Theme.positiveTextColor }
++                    QQC2.Label { visible: batteryInfo.hasBattery; text: batteryInfo.displayString }
++                    QQC2.Label { visible: connectivityInfo.available; text: connectivityInfo.displayString }
++                }
++                Flow {
++                    Layout.fillWidth: true
++                    spacing: Kirigami.Units.smallSpacing
++                    QQC2.Button {
++                        visible: shareAction.loaded
++                        text: shareAction.name
++                        icon.name: shareAction.iconName
++                        highlighted: true
++                        onClicked: shareAction.onClick()
++                    }
++                    QQC2.Button {
++                        visible: clipboardAction.loaded
++                        text: clipboardAction.name
++                        icon.name: clipboardAction.iconName
++                        onClicked: clipboardAction.onClick()
++                    }
++                }
++            }
++        }
++
+         section.property: "section"
+         section.delegate: Kirigami.ListSectionHeader {
+             width: ListView.view.width
+@@ -203,6 +245,8 @@ Kirigami.ScrollablePage {
+                 device: root.currentDevice
+             },
+             PluginItem {
++                id: clipboardAction
++                hidden: true
+                 readonly property var clipboardIface: ClipboardDbusInterfaceFactory.create(root.currentDevice.id())
+                 pluginName: "clipboard"
+                 name: i18nd("kdeconnect-app", "Send Clipboard")
+@@ -211,6 +255,8 @@ Kirigami.ScrollablePage {
+                 device: root.currentDevice
+             },
+             PluginItem {
++                id: shareAction
++                hidden: true
+                 pluginName: "share"
+                 name: i18nd("kdeconnect-app", "Share File")
+                 onClick: () => fileDialog.open()
+@@ -242,22 +288,6 @@ Kirigami.ScrollablePage {
+                 section: "action"
+                 device: root.currentDevice
+             },
+-            PluginItem {
+-                pluginName: "battery"
+-                name: batteryInfo.displayString
+-                iconNameOverride: batteryInfo.iconName
+-                hidden: !batteryInfo.hasBattery
+-                section: "info"
+-                device: root.currentDevice
+-            },
+-            PluginItem {
+-                pluginName: "connectivity_report"
+-                name: connectivityInfo.displayString
+-                iconNameOverride: connectivityInfo.iconName
+-                hidden: !connectivityInfo.available
+-                section: "info"
+-                device: root.currentDevice
+-            },
+             PluginItem {
+                 name: i18nd("kdeconnect-app", "Address: %1 via %2", root.currentDevice.reachableAddresses, root.currentDevice.activeProviderNames)
+                 hidden: !root.currentDevice.isReachable

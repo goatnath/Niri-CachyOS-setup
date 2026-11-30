@@ -5,5 +5,5 @@ Comment=Search inside indexed documents
 Icon=edit-find
 Exec=/home/goatnath/.local/bin/quickdeck-tools find-file
 Terminal=false
-Categories=Utility;
+Categories=X-Quickdeck-Files;Utility;
 Keywords=Quickdeck;

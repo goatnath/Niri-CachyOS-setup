@@ -10,21 +10,80 @@ This is the desktop configuration for my Dell Latitude 5490. The repository path
 
 ## Restore on another installation
 
-Clone the repository to a separate directory. Review the monitor rules and machine-specific paths before copying the configuration. Back up any existing files you plan to replace.
+Use a CachyOS or Arch installation with Niri, a graphical user session, and the applications you want to use. Install Git, Python, Ghostty, Fastfetch, Fish, Qalculate! (GTK), KDE Connect, and the Qt 6 and Kirigami runtime packages. The Fish setup sources the CachyOS Fish configuration and uses eza, bat, fzf, and zoxide. The clipboard shortcuts use wl-clipboard and cliphist. The Quickdeck helpers use Python GObject; PDF actions use zenity for dialogs and Poppler’s pdfseparate and pdfunite.
+
+Clone into a separate directory. For Zen customizations, start Zen once to create its profile, then close it. Run the restore script from a terminal:
 
 ```bash
 git clone https://github.com/goatnath/Niri-CachyOS-setup.git ~/dotfiles
 cd ~/dotfiles
-cp -a .config .local "$HOME/"
-mkdir -p "$HOME/Screenshots"
-systemctl --user daemon-reload
-systemctl --user enable elephant.service niri-touchpad-screenshot.service
+python3 tools/restore.py
+mkdir -p ~/Screenshots
 niri validate
+ghostty +validate-config
 ```
 
-The Niri session starts Noctalia through its user service, which expects a compatible executable at `~/.local/bin/noctalia`. This laptop uses a custom build. Install the Noctalia plugins listed in the config and the applications used by the keybindings separately. The optional `noctalia-lyrics.service` expects the lyrics daemon at `~/Projects/music_widget/spotify_lyrics_daemon.py`. Enable that service after putting the daemon in place.
+The script copies tracked configuration and scripts, substitutes your home directory, and keeps existing files. On an existing setup, compare the reported files before merging your changes. It also installs the Noctalia and Easy Effects preferences. Select local audio devices and reconnect calendar accounts after restore. Keep `~/.local/bin` ahead of `/usr/bin` in the Niri session PATH. Edit the output and touchpad settings for your hardware. The wallpaper is [Wallhaven 47152y](https://wallhaven.cc/w/47152y); save it as `~/Pictures/Wallpapers/wallhaven-47152y.png`.
 
-Monitor output names and modes are in `.config/niri/cfg/display.kdl`. Use `niri msg outputs` to inspect the connected displays. The desktop uses the [Wallhaven 47152y wallpaper](https://wallhaven.cc/w/47152y) at ~/Pictures/Wallpapers/wallhaven-47152y.png.
+### Build the matching Noctalia shell
+
+The source revision below includes the launcher, adaptive media title, tray and lock-screen changes. Install the Arch dependencies listed in its `BUILDING.md`, plus Ninja. Build from a new checkout:
+
+```bash
+git clone https://github.com/goatnath/noctalia.git ~/src/noctalia-desktop
+cd ~/src/noctalia-desktop
+git checkout --detach 79466ba8710d8cc0764bdb34b56e223711d60872
+meson setup build --buildtype=release -Dcpp_std=c++23 --prefix="$HOME/.local"
+meson compile -C build noctalia
+install -Dm755 build/noctalia ~/.local/bin/noctalia
+mkdir -p ~/.local/share/noctalia/assets
+cp -a assets/. ~/.local/share/noctalia/assets/
+systemctl --user daemon-reload
+systemctl --user restart noctalia.service
+```
+
+Install the plugins named in `.config/noctalia/config.toml` through Noctalia's plugin manager.
+
+For synced lyrics, install `playerctl` and the Python dependency. If `/usr/bin/python3 -c 'import syncedlyrics'` succeeds, enable the supplied unit directly. On a fresh Arch account, use this virtual environment and user-service override:
+
+```bash
+python3 -m venv ~/.local/share/noctalia-lyrics-venv
+~/.local/share/noctalia-lyrics-venv/bin/pip install syncedlyrics
+mkdir -p ~/.config/systemd/user/noctalia-lyrics.service.d
+cat > ~/.config/systemd/user/noctalia-lyrics.service.d/python.conf <<'UNIT'
+[Service]
+ExecStart=
+ExecStart=%h/.local/share/noctalia-lyrics-venv/bin/python %h/Projects/music_widget/spotify_lyrics_daemon.py
+UNIT
+systemctl --user daemon-reload
+systemctl --user enable --now noctalia-lyrics.service
+```
+
+The daemon writes `~/.cache/noctalia/lyrics/current.json` even while the player is idle. The touchpad screenshot service has separate hardware-specific permissions described below.
+
+### Build the KDE Connect device view
+
+The device page puts connection and battery status above **Share File** and **Send Clipboard**. Buttons appear when the paired device offers the corresponding plugin. The packaged KDE Connect daemon and plugins provide pairing and transport.
+
+Use KDE Connect **26.08.3**, Git, CMake, Ninja, a C++ compiler, Qt 6 Quick/Quick Controls/Widgets, and the matching KF6 development files (CoreAddons, I18n, ColorScheme, Crash, ItemModels, DBusAddons and WindowSystem). On Arch these headers ship in the library packages. From a fresh KDE source checkout:
+
+```bash
+git clone --depth 1 --branch v26.08.3 https://github.com/KDE/kdeconnect-kde.git ~/src/kdeconnect-26.08.3
+cd ~/src/kdeconnect-26.08.3
+git apply ~/.local/share/kdeconnect-appearance/device-page.patch
+cmake -S ~/.local/share/kdeconnect-appearance/build -B build-device -G Ninja \
+  -DKDECONNECT_SOURCE="$PWD" -DCMAKE_BUILD_TYPE=Release
+cmake --build build-device
+install -Dm755 build-device/kdeconnect-app ~/.local/libexec/kdeconnect-app-violet
+```
+
+Close any existing KDE Connect **window**, then use **Mod+K** or its launcher entry. Select a reachable paired device. To return to the packaged interface, move `~/.local/libexec/kdeconnect-app-violet` aside and reopen the window. When upgrading KDE Connect, recheck the patch against the new frontend and rebuild.
+
+### Check the launcher and playback
+
+- **Mod+Space**, then `/calc` and **Enter**, opens Qalculate!. Entering `/calc 2+2` displays `4`; **Enter** copies it.
+- Open **Categories** to find Quickdeck actions under **Files**, **Music**, and **Tools**.
+- The playback button sits before the track title. Click it to toggle playback or scroll to skip tracks. The title uses up to 24% of the horizontal bar, capped at the configured maximum. Clicking the title still opens lyrics.
 
 ## Screenshots and recording
 
@@ -51,12 +110,3 @@ My working checkout uses `~/.dotfiles` as the Git directory and my home director
 ```bash
 git --git-dir="$HOME/.dotfiles" --work-tree="$HOME" status --short --untracked-files=no
 ```
-
-
-## Local desktop customizations
-
-- The Fish greeting uses Fastfetch. Ghostty, GTK, Qt and KDE Connect have their own theme files. Keep `~/.local/bin` ahead of `/usr/bin` on the graphical session PATH so Mod+K opens the themed KDE Connect app.
-- The Quickdeck launchers call the matching scripts in `~/.local/bin`. The Vibe shortcut was removed. The Zen files are presentation overrides for the original profile. On another installation copy those files into the corresponding locations in the active profile.
-- For a fresh Noctalia setup, copy `.local/share/niri-config-restore/noctalia-settings.toml` to `~/.local/state/noctalia/settings.toml` before starting the shell. Connect calendar accounts locally. The Easy Effects device-independent settings in `.local/share/niri-config-restore/easyeffectsrc` go in `~/.config/easyeffects/db/`. Select the audio devices on the target machine.
-- The lyrics daemon is included at `Projects/music_widget/spotify_lyrics_daemon.py`. Copy it to that path under your home directory and install its Python dependencies before enabling the service.
-- The local shell build is based on [goatnath/noctalia at a01669a](https://github.com/goatnath/noctalia/commit/a01669aeb2869da4872d94f323d2b9537079a7d5). Check out that commit and run `git apply /path/to/.local/share/niri-config-restore/noctalia.patch` in its checkout. Follow the build instructions at that revision and install the resulting executable at `~/.local/bin/noctalia`. The patch includes the Qalculate! launcher shortcut and the local bar and tray changes.

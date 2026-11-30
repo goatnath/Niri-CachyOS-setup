@@ -43,6 +43,16 @@ show_label = false
 custom_image = "/usr/share/pixmaps/archlinux-logo.svg"
 custom_image_colorize = true
 
+[widget.playback]
+type = "custom_button"
+glyph = "player-play"
+tooltip = "Play / pause · Scroll to skip tracks"
+
+[widget.playback.actions]
+left = "media toggle"
+scroll_up = "media previous"
+scroll_down = "media next"
+
 [widget.media]
 type = "media"
 hide_artist = true
@@ -61,7 +71,7 @@ type = "thepunkoff/pomodoro:widget"
 [bar.default]
 center = [ "control-center" ]
 end = [ "pomodoro", "clipboard", "tray", "network", "battery", "clock" ]
-start = [ "launcher", "workspaces", "media" ]
+start = [ "launcher", "workspaces", "playback", "media" ]
 margin_edge = 8
 margin_ends = 64
 padding = 14

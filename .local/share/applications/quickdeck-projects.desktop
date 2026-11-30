@@ -5,5 +5,5 @@ Comment=Open your Projects folder
 Icon=folder-development
 Exec=/home/goatnath/.local/bin/quickdeck projects
 Terminal=false
-Categories=Utility;
+Categories=X-Quickdeck-Files;Utility;
 Keywords=Quickdeck;

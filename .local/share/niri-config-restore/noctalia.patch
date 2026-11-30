@@ -1,3 +1,26 @@
+diff --git a/assets/translations/en.json b/assets/translations/en.json
+index 38a9a6c85..5cd920cef 100644
+--- a/assets/translations/en.json
++++ b/assets/translations/en.json
+@@ -761,6 +761,9 @@
+         "multimedia": "Multimedia",
+         "office": "Office",
+         "system": "System",
++        "files": "Files",
++        "music": "Music",
++        "tools": "Tools",
+         "utilities": "Utilities"
+       },
+       "emoji": {
+@@ -801,6 +804,8 @@
+         "title": "Applications"
+       },
+       "calculator": {
++        "open": "Open calculator",
++        "copy": "Enter to copy",
+         "title": "Calculator"
+       },
+       "emoji": {
 diff --git a/src/dbus/tray/tray_service.cpp b/src/dbus/tray/tray_service.cpp
 index 2aa721e8e..8bebe64ae 100644
 --- a/src/dbus/tray/tray_service.cpp
@@ -100,6 +123,46 @@ index 1e8445fa1..ed0a59390 100644
  
  private:
    struct MenuCache {
+diff --git a/src/launcher/app_provider.cpp b/src/launcher/app_provider.cpp
+index b1f191db0..aa0a48b70 100644
+--- a/src/launcher/app_provider.cpp
++++ b/src/launcher/app_provider.cpp
+@@ -95,7 +95,10 @@ namespace {
+ 
+   // Stable category ids (used for matching) paired with chip glyphs and freedesktop
+   // Categories keys. Display labels are resolved from i18n via appCategoryLabel().
+-  constexpr std::array<AppCategoryDef, 9> kAppCategories = {{
++  constexpr std::array<AppCategoryDef, 12> kAppCategories = {{
++      {"files", "folder", "X-Quickdeck-Files"},
++      {"music", "music", "X-Quickdeck-Music"},
++      {"tools", "tool", "X-Quickdeck-Tools"},
+       {"internet", "world", "Network"},
+       {"multimedia", "player-play", "AudioVideo;Audio;Video"},
+       {"development", "code", "Development"},
+diff --git a/src/launcher/math_provider.cpp b/src/launcher/math_provider.cpp
+index 5f3d92725..03334f367 100644
+--- a/src/launcher/math_provider.cpp
++++ b/src/launcher/math_provider.cpp
+@@ -146,8 +146,9 @@ std::vector<LauncherResult> MathProvider::evaluate(std::string_view text) const
+ 
+   LauncherResult r;
+   r.id = "math";
+-  r.title = "= " + output;
+-  r.subtitle = std::string(text);
++  r.title = output;
++  r.subtitle = i18n::tr("launcher.providers.calculator.copy");
++  r.presentation = "calculator-action";
+   r.glyphName = "calculator";
+   r.score = 10000;
+ 
+@@ -159,6 +160,5 @@ bool MathProvider::activate(const LauncherResult& result) {
+     return false;
+   }
+ 
+-  std::string value = result.title.substr(2);
+-  return m_clipboard != nullptr && m_clipboard->copyText(std::move(value));
++  return m_clipboard != nullptr && m_clipboard->copyText(result.title);
+ }
 diff --git a/src/shell/bar/bar.cpp b/src/shell/bar/bar.cpp
 index 60e6a9736..c6cf18fa1 100644
 --- a/src/shell/bar/bar.cpp
@@ -235,6 +298,20 @@ index 60e6a9736..c6cf18fa1 100644
      if (screenEdgeClick) {
        auto extendHitTestOutsetToScreenEdge = [&](Node* node, bool start) {
          if (node == nullptr) {
+diff --git a/src/shell/bar/widgets/media_widget.cpp b/src/shell/bar/widgets/media_widget.cpp
+index a2a789bcb..2f4e4c038 100644
+--- a/src/shell/bar/widgets/media_widget.cpp
++++ b/src/shell/bar/widgets/media_widget.cpp
+@@ -110,7 +110,8 @@ void MediaWidget::doLayout(Renderer& renderer, float containerWidth, float conta
+   syncState(renderer, active);
+ 
+   const bool artOnly = m_isVertical || m_albumArtOnly;
+-  const float maxLength = std::max(0.0F, m_maxWidth * m_contentScale);
++  const float configuredLength = std::max(0.0F, m_maxWidth * m_contentScale);
++  const float maxLength = m_isVertical ? configuredLength : std::min(configuredLength, containerWidth * 0.24F);
+   const float minLength = std::clamp(m_minWidth * m_contentScale, 0.0F, maxLength);
+   const bool showProgressFill = progressFillEligible(active);
+ 
 diff --git a/src/shell/bar/widgets/tray_widget.cpp b/src/shell/bar/widgets/tray_widget.cpp
 index 568aae843..859e8e77b 100644
 --- a/src/shell/bar/widgets/tray_widget.cpp
@@ -263,10 +340,10 @@ index 568aae843..859e8e77b 100644
          (void)m_tray->activateItem(itemId, x, y);
          if (m_itemActivated) {
 diff --git a/src/shell/launcher/launcher_panel.cpp b/src/shell/launcher/launcher_panel.cpp
-index df4cbab6d..36e2a0302 100644
+index df4cbab6d..75c8fbbb3 100644
 --- a/src/shell/launcher/launcher_panel.cpp
 +++ b/src/shell/launcher/launcher_panel.cpp
-@@ -109,6 +109,23 @@ namespace {
+@@ -109,6 +109,24 @@ namespace {
  
    [[nodiscard]] bool isDetailPresentation(const LauncherResult& result) { return result.presentation == "detail"; }
  
@@ -280,8 +357,9 @@ index df4cbab6d..36e2a0302 100644
 +    result.id = app->path;
 +    result.desktopEntryPath = app->path;
 +    result.providerId = kApplicationsProviderId;
-+    result.title = app->name;
-+    result.subtitle = app->comment;
++    result.title = "Qalculate!";
++    result.subtitle = i18n::tr("launcher.providers.calculator.open");
++    result.presentation = "calculator-action";
 +    result.iconName = app->icon;
 +    result.glyphName = "calculator";
 +    return result;
@@ -290,7 +368,20 @@ index df4cbab6d..36e2a0302 100644
    [[nodiscard]] std::string providerOverviewId(std::string_view prefix) {
      std::string id(kProviderOverviewResultPrefix);
      id += prefix;
-@@ -2566,6 +2583,7 @@ void LauncherPanel::onInputChanged(const std::string& text) {
+@@ -606,7 +624,11 @@ namespace {
+ 
+       const float horizontalPad = Style::spaceSm * m_style.scale * 2.0F;
+       const float textWidth = std::max(0.0F, width - horizontalPad);
+-      m_title->setText(singleLinePreview(result.title));
++      std::string caption = singleLinePreview(result.title);
++      if (result.presentation == "calculator-action") {
++        caption += "\n" + singleLinePreview(result.subtitle);
++      }
++      m_title->setText(caption);
+       m_title->setMaxWidth(textWidth);
+ 
+       applyVisualState();
+@@ -2566,6 +2588,7 @@ void LauncherPanel::onInputChanged(const std::string& text) {
          }
          if (text.size() >= prefix.size()
              && std::string_view(text).starts_with(prefix)
@@ -298,7 +389,7 @@ index df4cbab6d..36e2a0302 100644
              && (activeProvider == nullptr || prefix.size() > activeProvider->prefix().size())) {
            activeProvider = provider.get();
            queryText = std::string_view(text).substr(prefix.size());
-@@ -2602,6 +2620,11 @@ void LauncherPanel::onInputChanged(const std::string& text) {
+@@ -2602,6 +2625,11 @@ void LauncherPanel::onInputChanged(const std::string& text) {
        }
        sortResultsByScore(m_allResults);
        newCategories = activeProvider->categories();
@@ -310,7 +401,7 @@ index df4cbab6d..36e2a0302 100644
      } else if (startsWithLauncherPrefix(text)) {
        m_allResults = providerOverviewResults(text);
        m_showingProviderOverview = true;
-@@ -3155,6 +3178,14 @@ std::vector<LauncherResult> LauncherPanel::providerOverviewResults(std::string_v
+@@ -3155,6 +3183,14 @@ std::vector<LauncherResult> LauncherPanel::providerOverviewResults(std::string_v
        continue;
      }
  
@@ -325,7 +416,7 @@ index df4cbab6d..36e2a0302 100644
      LauncherResult result;
      result.id = providerOverviewId(prefix);
      result.providerId = std::string(kProviderOverviewProviderId);
-@@ -3167,6 +3198,17 @@ std::vector<LauncherResult> LauncherPanel::providerOverviewResults(std::string_v
+@@ -3167,6 +3203,17 @@ std::vector<LauncherResult> LauncherPanel::providerOverviewResults(std::string_v
  
    if (!filter.empty()) {
      sortResultsByScore(results);

@@ -1,4 +1,8 @@
 #!/bin/sh
 export XDG_CONFIG_DIRS="${XDG_CONFIG_HOME:-$HOME/.config}/kdeconnect-appearance:${XDG_CONFIG_DIRS:-/etc/xdg}"
 export QT_QUICK_CONTROLS_STYLE=org.kde.desktop
+frontend="$HOME/.local/libexec/kdeconnect-app-violet"
+if [ -x "$frontend" ]; then
+    exec "$frontend" "$@"
+fi
 exec /usr/bin/kdeconnect-app "$@"
