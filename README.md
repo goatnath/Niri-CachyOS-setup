@@ -25,6 +25,10 @@ ghostty +validate-config
 
 The script copies tracked configuration and scripts, substitutes your home directory, and keeps existing files. On an existing setup, compare the reported files before merging your changes. It also installs the Noctalia and Easy Effects preferences. Select local audio devices and reconnect calendar accounts after restore. Keep `~/.local/bin` ahead of `/usr/bin` in the Niri session PATH. Edit the output and touchpad settings for your hardware. The wallpaper is [Wallhaven 47152y](https://wallhaven.cc/w/47152y); save it as `~/Pictures/Wallpapers/wallhaven-47152y.png`.
 
+### Focus timer
+
+Choose **Focus** in the Noctalia launcher to open `~/Documents/Focus notes.txt` and start the Pomodoro Timer widget. The widget uses its configured work duration and shows the countdown in Noctalia. Install and enable the `thepunkoff/pomodoro` plugin before using this action.
+
 ### Build the matching Noctalia shell
 
 The source revision below includes the launcher, adaptive media title, tray and lock-screen changes. Install the Arch dependencies listed in its `BUILDING.md`, plus Ninja. Build from a new checkout:
