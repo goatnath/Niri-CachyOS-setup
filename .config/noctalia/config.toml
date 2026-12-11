@@ -21,7 +21,7 @@ type = "clipboard"
 
 [widget.clock]
 type = "clock"
-format = "%a %-d · %-I:%M %p"
+format = "%a %-d · %H:%M"
 
 [widget.network]
 type = "network"
