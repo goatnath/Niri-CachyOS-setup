@@ -1,0 +1,12 @@
+[Unit]
+Description=Automatically switch power profile on AC/battery change
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/power-profile-auto
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -3,7 +3,7 @@ Description=Noctalia UI Shell
 After=default.target
 
 [Service]
-ExecStart=/home/goatnath/.local/bin/noctalia
+ExecStart=/usr/bin/noctalia
 Restart=always
 RestartSec=3
 

@@ -12,3 +12,10 @@ user_pref("browser.tabs.allow_transparent_browser", false);
 user_pref("widget.transparent-windows", true);
 user_pref("devtools.chrome.enabled", true);
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+
+// Hardware video decoding (Intel UHD 620 VA-API) & low-memory tab unloading
+user_pref("media.ffmpeg.vaapi.enabled", true);
+user_pref("media.hardware-video-decoding.enabled", true);
+user_pref("media.hardware-video-decoding.force-enabled", true);
+user_pref("media.rdd-ffmpeg.enabled", true);
+user_pref("browser.tabs.unloadOnLowMemory", true);
